@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Armado MU-FyA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Visor de taller: el módulo en 3D arriba, la ficha de la pieza tocada abajo, la lista de piezas al final. Amarillo = etiqueta de la pieza. */
+:root {
+  --bg: #eceeec;
+  --surface: #ffffff;
+  --stage: #dde1de;
+  --fg: #1a1d1b;
+  --muted: #5d6560;
+  --line: #c9cfcb;
+  --accent: #e2a900;
+  --accent-ink: #6f5300;
+  --tag-ink: #1a1d1b;
+  --edge: #121513;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111412; --surface: #1a1e1b; --stage: #232825; --fg: #e6e9e7; --muted: #9aa39d; --line: #2e3531;
+    --accent: #f2c230; --accent-ink: #f2c230; --tag-ink: #141614; --edge: #070908; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111412; --surface: #1a1e1b; --stage: #232825; --fg: #e6e9e7; --muted: #9aa39d; --line: #2e3531;
+  --accent: #f2c230; --accent-ink: #f2c230; --tag-ink: #141614; --edge: #070908; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 32px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+.top { display: grid; gap: 4px; }
+.eyebrow { font-family: var(--font-display); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-size: 13px; }
+h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 7vw, 44px); line-height: 1.02; text-wrap: balance; }
+h1 .code { background: var(--accent); color: var(--tag-ink); padding: 0 .22em; border-radius: 4px; margin-right: .18em; }
+.meta { margin: 2px 0 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.layout { display: grid; gap: 16px; }
+@media (min-width: 860px) { .layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; } }
+.stage { position: relative; background: var(--stage); border-radius: 10px; overflow: hidden; height: min(62vh, 560px); min-height: 340px; touch-action: none; }
+#view { position: absolute; inset: 0; }
+#view canvas { display: block; width: 100%; height: 100%; }
+#tags { position: absolute; inset: 0; pointer-events: none; }
+.tag {
+  position: absolute; transform: translate(-50%, -50%); font-family: var(--font-display); font-weight: 700; font-size: 13px;
+  background: var(--accent); color: var(--tag-ink); padding: 1px 6px; border-radius: 3px; white-space: nowrap; letter-spacing: .02em;
+  box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: opacity .2s;
+}
+.tag.dim, .tag.back { opacity: .3; }
+.card dd.file { font-feature-settings: "calt" 0; }
+.tag.sel { background: var(--fg); color: var(--bg); }
+.tools { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.tools button {
+  font: 600 13px var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; padding: 7px 12px; cursor: pointer;
+}
+.tools button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tools button:focus-visible, .row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint { position: absolute; top: 8px; left: 10px; right: 10px; margin: 0; font-size: 12px; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; }
+.card .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.card .pc { font-family: var(--font-display); font-weight: 700; font-size: 34px; line-height: 1; background: var(--accent); color: var(--tag-ink); padding: 2px 8px; border-radius: 4px; }
+.card .nm { font-family: var(--font-display); font-weight: 700; font-size: 24px; text-transform: uppercase; letter-spacing: .02em; }
+.card dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; }
+.card dt { color: var(--muted); font-size: 13px; padding-top: 1px; }
+.card dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.card .empty { color: var(--muted); margin: 0; }
+h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+.list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.row {
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--fg); font: inherit; cursor: pointer;
+}
+.row[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.row .c { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.row .n { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .m { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row.hw .c { color: var(--muted); font-size: 13px; }
+.side { display: grid; gap: 16px; }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+.err { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+@media (prefers-reduced-motion: reduce) { .tag { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow" id="proj">MU-FyA · Cocina</div>
+    <h1 id="title"><span class="code">M5</span>Alacena torre</h1>
+    <p class="meta" id="meta">Cargando el módulo…</p>
+  </header>
+
+  <div class="layout">
+    <section class="stage" aria-label="Módulo en 3D">
+      <div id="view"></div>
+      <div id="tags"></div>
+      <p class="hint">Arrastrá para girar · pellizcá para acercar · tocá una pieza</p>
+      <div class="tools" role="toolbar" aria-label="Vista">
+        <button id="b-sep" type="button" aria-pressed="false">Separar piezas</button>
+        <button id="b-door" type="button" aria-pressed="true">Puerta</button>
+        <button id="b-hw" type="button" aria-pressed="true">Herrajes</button>
+        <button id="b-num" type="button" aria-pressed="true">Números</button>
+        <button id="b-home" type="button">Vista de frente</button>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="card" id="card" aria-live="polite">
+        <p class="empty">Tocá una pieza en el módulo o en la lista para ver su número, medidas, canto y mecanizado.</p>
+      </section>
+      <section class="list">
+        <h2>Piezas</h2>
+        <ol id="list"></ol>
+      </section>
+      <section class="list" id="hw-sec">
+        <h2>Herrajes</h2>
+        <ol id="hwlist"></ol>
+      </section>
+      <p class="note" id="foot">Datos del despiece del 25/11/2026. El número de cada pieza es el mismo de su etiqueta y de su proyecto en Maestro.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const view = $('#view'), tagsEl = $('#tags');
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  let renderer, scene, camera, controls, data, parts = [], selected = null, sep = 0, sepTarget = 0, size = 800;
+  const occ = new THREE.Raycaster();
+  const show = { door: true, hw: true, num: true };
+
+  function codeFromHash() {
+    const h = (location.hash || '').replace('#', '').trim().toUpperCase();
+    return /^M\d+[A-Z]?$/.test(h) ? h : 'M5';
+  }
+
+  function initThree() {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    view.appendChild(renderer.domElement);
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(32, 1, 10, 20000);
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.12;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x5a5f5c, 0.85));
+    const d1 = new THREE.DirectionalLight(0xffffff, 0.75); d1.position.set(600, 1200, 900); scene.add(d1);
+    const d2 = new THREE.DirectionalLight(0xffffff, 0.35); d2.position.set(-900, 400, -600); scene.add(d2);
+    new ResizeObserver(resize).observe(view);
+    resize();
+    let down = null;
+    renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!down) return;
+      const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
+      down = null;
+      if (moved < 7) pick(e);
+    });
+    animate();
+  }
+
+  function resize() {
+    const w = view.clientWidth || 300, h = view.clientHeight || 300;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  function home() {
+    const dist = size / (2 * Math.tan((camera.fov * Math.PI) / 360)) * 1.55 / Math.min(1, camera.aspect * 1.1);
+    const dir = new THREE.Vector3(0.55, 0.42, 1).normalize();
+    camera.position.copy(dir.multiplyScalar(dist));
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+
+  function buildPart(p, k) {
+    const s = data.escala || 0.1;
+    const n = p.pos.length / 3;
+    const pos = new Float32Array(p.pos.length);
+    for (let i = 0; i < p.pos.length; i++) pos[i] = p.pos[i] * s;
+    const col = new Float32Array(n * 3);
+    const pal = p.pal.map((c) => new THREE.Color(c[0] / 255, c[1] / 255, c[2] / 255).convertSRGBToLinear());
+    for (let t = 0; t < p.ci.length; t++) {
+      const c = pal[p.ci[t]];
+      for (let j = 0; j < 3; j++) { const o = (t * 3 + j) * 3; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const hw = p.tipo === 'herraje';
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: hw ? 0.45 : 0.85, metalness: hw ? 0.5 : 0, flatShading: true, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const mesh = new THREE.Mesh(g, mat);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: css('--edge'), transparent: true }));
+    const grp = new THREE.Group();
+    grp.add(mesh); grp.add(edges);
+    scene.add(grp);
+    const c = new THREE.Vector3(p.centro[0], p.centro[1], p.centro[2]);
+    const part = { p, k, grp, mesh, edges, mat, centro: c, hw, door: /PUERTA|FRENTE/.test(p.nombre) };
+    mesh.userData.part = part;
+    if (!hw && p.id) {
+      const t = document.createElement('div');
+      t.className = 'tag'; t.textContent = p.id;
+      tagsEl.appendChild(t);
+      part.tag = t;
+    }
+    return part;
+  }
+
+  function visible(part) {
+    if (part.hw && !show.hw) return false;
+    if (part.door && !show.door) return false;
+    return true;
+  }
+
+  function applyState() {
+    const acc = new THREE.Color(css('--accent'));
+    const edge = new THREE.Color(css('--edge'));
+    parts.forEach((part) => {
+      const on = visible(part);
+      part.grp.visible = on;
+      const dim = selected && selected !== part;
+      part.mat.opacity = dim ? 0.16 : 1;
+      part.mat.depthWrite = !dim;
+      part.mat.emissive = new THREE.Color(selected === part ? acc : 0x000000);
+      part.mat.emissiveIntensity = selected === part ? 0.28 : 0;
+      part.edges.material.color = selected === part ? acc : edge;
+      part.edges.material.opacity = dim ? 0.18 : 0.9;
+      if (part.tag) {
+        part.tag.hidden = !on || !show.num;
+        part.tag.classList.toggle('dim', !!dim);
+        part.tag.classList.toggle('sel', selected === part);
+      }
+      if (part.row) part.row.setAttribute('aria-pressed', selected === part ? 'true' : 'false');
+    });
+    renderCard();
+  }
+
+  function renderCard() {
+    const card = $('#card');
+    if (!selected) {
+      card.innerHTML = '<p class="empty">Tocá una pieza en el módulo o en la lista para ver su número, medidas, canto y mecanizado.</p>';
+      return;
+    }
+    const p = selected.p;
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    if (selected.hw) {
+      card.innerHTML = '<div class="head"><span class="nm">' + esc(p.nombre) + '</span></div><p class="empty">Herraje del módulo. Se muestra como una caja para ver dónde va.</p>';
+      return;
+    }
+    card.innerHTML =
+      '<div class="head"><span class="pc">' + esc(p.id) + '</span><span class="nm">' + esc(p.nombre) + '</span></div>' +
+      '<dl>' +
+      '<dt>Medidas</dt><dd>' + esc(p.medidas) + ' mm</dd>' +
+      '<dt>Placa</dt><dd>' + esc(p.placa) + '</dd>' +
+      '<dt>Canto</dt><dd>' + esc(p.canto) + '</dd>' +
+      '<dt>Mecanizado</dt><dd>' + esc(p.mec) + '</dd>' +
+      '<dt>Maestro</dt><dd class="file">' + esc(p.proyecto) + '</dd>' +
+      '</dl>';
+  }
+
+  function select(part) {
+    selected = part && selected === part ? null : part;
+    applyState();
+  }
+
+  function pick(e) {
+    const r = renderer.domElement.getBoundingClientRect();
+    const m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(m, camera);
+    const meshes = parts.filter((pt) => pt.grp.visible && !(selected && selected !== pt && false)).map((pt) => pt.mesh);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    select(hit ? hit.object.userData.part : null);
+  }
+
+  function buildList() {
+    const ol = $('#list'), hl = $('#hwlist');
+    ol.innerHTML = ''; hl.innerHTML = '';
+    let nhw = 0;
+    parts.forEach((part) => {
+      const p = part.p;
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'row' + (part.hw ? ' hw' : '');
+      b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = part.hw
+        ? '<span class="c">—</span><span class="n"></span><span class="m"></span>'
+        : '<span class="c"></span><span class="n"></span><span class="m"></span>';
+      if (!part.hw) b.querySelector('.c').textContent = p.id;
+      b.querySelector('.n').textContent = p.nombre.charAt(0) + p.nombre.slice(1).toLowerCase();
+      b.querySelector('.m').textContent = part.hw ? '' : p.medidas;
+      b.addEventListener('click', () => select(part));
+      li.appendChild(b);
+      (part.hw ? hl : ol).appendChild(li);
+      if (part.hw) nhw++;
+      part.row = b;
+    });
+    $('#hw-sec').hidden = nhw === 0;
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    sep += (sepTarget - sep) * 0.12;
+    if (Math.abs(sepTarget - sep) < 0.001) sep = sepTarget;
+    parts.forEach((part) => {
+      part.grp.position.copy(part.centro).multiplyScalar(0.75 * sep);
+    });
+    controls.update();
+    renderer.render(scene, camera);
+    const w = view.clientWidth, h = view.clientHeight;
+    const vis = parts.filter((pt) => pt.grp.visible && (!selected || pt === selected)).map((pt) => pt.mesh);
+    parts.forEach((part) => {
+      if (!part.tag || part.tag.hidden) return;
+      const v = part.centro.clone().multiplyScalar(1 + 0.75 * sep);
+      if (part.door) v.z += 12;
+      // número tapado por otra pieza: se ve más tenue
+      occ.set(camera.position, v.clone().sub(camera.position).normalize());
+      const hit = occ.intersectObjects(vis, false)[0];
+      const tapado = !!hit && hit.object !== part.mesh && hit.distance < camera.position.distanceTo(v) - 15;
+      part.tag.classList.toggle('back', tapado && !(selected === part));
+      v.project(camera);
+      part.tag.style.left = ((v.x + 1) / 2) * w + 'px';
+      part.tag.style.top = ((1 - v.y) / 2) * h + 'px';
+    });
+  }
+
+  function toggle(id, key) {
+    const b = $(id);
+    b.addEventListener('click', () => {
+      show[key] = !show[key];
+      b.setAttribute('aria-pressed', String(show[key]));
+      if (!show[key] && selected && !visible(selected)) selected = null;
+      applyState();
+    });
+  }
+
+  async function load() {
+    const code = codeFromHash();
+    parts.forEach((pt) => { scene.remove(pt.grp); if (pt.tag) pt.tag.remove(); });
+    parts = []; selected = null;
+    try {
+      const res = await fetch(code.toLowerCase() + '.json');
+      if (!res.ok) throw new Error('falta');
+      data = await res.json();
+    } catch (e) {
+      $('#meta').textContent = 'Este módulo todavía no está cargado en el visor (' + code + ').';
+      $('#title').innerHTML = '<span class="code"></span>';
+      $('#title .code').textContent = code;
+      $('#list').innerHTML = ''; $('#hwlist').innerHTML = '';
+      renderCard();
+      return;
+    }
+    $('#proj').textContent = data.proyecto.replace(' COCINA', ' · Cocina');
+    $('#title').innerHTML = '<span class="code"></span><span class="t"></span>';
+    $('#title .code').textContent = data.modulo;
+    $('#title .t').textContent = data.nombre.charAt(0) + data.nombre.slice(1).toLowerCase();
+    const madera = data.piezas.filter((p) => p.tipo !== 'herraje').length;
+    const m = data.medidas;
+    $('#meta').textContent = madera + ' piezas · ' + m[0] + ' × ' + m[1] + ' × ' + m[2] + ' mm (ancho × fondo × alto)';
+    document.title = 'Armado ' + data.proyecto.split(' ')[0] + ' ' + data.modulo;
+    size = Math.max(m[0], m[1], m[2]);
+    parts = data.piezas.map(buildPart);
+    buildList();
+    home();
+    applyState();
+  }
+
+  initThree();
+  $('#b-sep').addEventListener('click', () => {
+    sepTarget = sepTarget ? 0 : 1;
+    $('#b-sep').setAttribute('aria-pressed', String(!!sepTarget));
+  });
+  toggle('#b-door', 'door');
+  toggle('#b-hw', 'hw');
+  toggle('#b-num', 'num');
+  $('#b-home').addEventListener('click', home);
+  window.addEventListener('hashchange', load);
+  try {
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyState);
+    new MutationObserver(applyState).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  } catch (e) {}
+  load();
+})();
+</script>
+</body>
+</html>
