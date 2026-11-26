@@ -88,6 +88,16 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
 .row.hw .c { color: var(--muted); font-size: 13px; }
 .side { display: grid; gap: 16px; }
 .note { color: var(--muted); font-size: 13px; margin: 0; }
+.card .x { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--accent-ink); }
+.mods { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.mod {
+  display: grid; gap: 1px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+  color: var(--fg); text-decoration: none; min-width: 0;
+}
+.mod b { font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.mod span { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mod.on { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.mod:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .err { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
 @media (prefers-reduced-motion: reduce) { .tag { transition: none; } }
 </style>
@@ -126,6 +136,10 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
         <h2>Herrajes</h2>
         <ol id="hwlist"></ol>
       </section>
+      <section class="list" id="mods-sec">
+        <h2>Otros módulos</h2>
+        <div class="mods" id="mods"></div>
+      </section>
       <p class="note" id="foot">Datos del despiece del 25/11/2026. El número de cada pieza es el mismo de su etiqueta y de su proyecto en Maestro.</p>
     </div>
   </div>
@@ -143,9 +157,41 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
   const occ = new THREE.Raycaster();
   const show = { door: true, hw: true, num: true };
 
-  function codeFromHash() {
+  // #MUFYA-M8 (proyecto-módulo); #M8 solo = MU-FyA
+  function route() {
     const h = (location.hash || '').replace('#', '').trim().toUpperCase();
-    return /^M\d+[A-Z]?$/.test(h) ? h : 'M5';
+    let m = h.match(/^([A-Z0-9]+)-(M\d+[A-Z]?)$/);
+    if (m) return { proy: m[1], mod: m[2] };
+    m = h.match(/^(M\d+[A-Z]?)$/);
+    if (m) return { proy: 'MUFYA', mod: m[1] };
+    m = h.match(/^([A-Z0-9]+)$/);
+    return { proy: m ? m[1] : 'MUFYA', mod: null };
+  }
+  let indice = null, indiceProy = '';
+  async function cargarIndice(proy) {
+    if (indiceProy === proy && indice) return indice;
+    try {
+      const r = await fetch(proy.toLowerCase() + '/index.json');
+      indice = r.ok ? await r.json() : null;
+    } catch (e) { indice = null; }
+    indiceProy = proy;
+    return indice;
+  }
+  function pintarModulos(proy, actual) {
+    const box = $('#mods');
+    box.innerHTML = '';
+    if (!indice) { $('#mods-sec').hidden = true; return; }
+    $('#mods-sec').hidden = false;
+    indice.modulos.forEach((m) => {
+      const a = document.createElement('a');
+      a.href = '#' + proy + '-' + m.modulo;
+      a.className = 'mod' + (m.modulo === actual ? ' on' : '');
+      const c = document.createElement('b'); c.textContent = m.modulo;
+      const n = document.createElement('span'); n.textContent = m.nombre || 'Módulo';
+      a.appendChild(c); a.appendChild(n);
+      if (m.modulo === actual) a.setAttribute('aria-current', 'page');
+      box.appendChild(a);
+    });
   }
 
   function initThree() {
@@ -252,20 +298,22 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
     renderCard();
   }
 
-  function renderCard() {
+  function renderCard(suelta) {
     const card = $('#card');
-    if (!selected) {
+    if (!selected && !suelta) {
       card.innerHTML = '<p class="empty">Tocá una pieza en el módulo o en la lista para ver su número, medidas, canto y mecanizado.</p>';
       return;
     }
-    const p = selected.p;
+    const p = suelta || selected.p;
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    if (selected.hw) {
+    if (!suelta && selected.hw) {
       card.innerHTML = '<div class="head"><span class="nm">' + esc(p.nombre) + '</span></div><p class="empty">Herraje del módulo. Se muestra como una caja para ver dónde va.</p>';
       return;
     }
+    const cant = p.cant > 1 ? ' <span class="x">x' + p.cant + '</span>' : '';
     card.innerHTML =
-      '<div class="head"><span class="pc">' + esc(p.id) + '</span><span class="nm">' + esc(p.nombre) + '</span></div>' +
+      '<div class="head">' + (p.id ? '<span class="pc">' + esc(p.id) + '</span>' : '') + '<span class="nm">' + esc(p.nombre) + '</span>' + cant + '</div>' +
+      (suelta ? '<p class="empty">Esta pieza está en el despiece pero no la encontré en el módulo 3D.</p>' : '') +
       '<dl>' +
       '<dt>Medidas</dt><dd>' + esc(p.medidas) + ' mm</dd>' +
       '<dt>Placa</dt><dd>' + esc(p.placa) + '</dd>' +
@@ -313,6 +361,19 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
       if (part.hw) nhw++;
       part.row = b;
     });
+    (data.sin3d || []).forEach((p) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'row';
+      b.innerHTML = '<span class="c"></span><span class="n"></span><span class="m"></span>';
+      b.querySelector('.c').textContent = p.id;
+      b.querySelector('.n').textContent = p.nombre.charAt(0) + p.nombre.slice(1).toLowerCase() + ' (no está en el 3D)';
+      b.querySelector('.m').textContent = p.medidas;
+      b.addEventListener('click', () => { selected = null; applyState(); renderCard(p); });
+      li.appendChild(b);
+      ol.appendChild(li);
+    });
     $('#hw-sec').hidden = nhw === 0;
   }
 
@@ -352,26 +413,43 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
     });
   }
 
+  function modoIndice(on) {
+    $('.stage').hidden = on;
+    $('#card').hidden = on;
+    document.querySelectorAll('.list:not(#mods-sec)').forEach((s) => { s.hidden = on; });
+  }
+
   async function load() {
-    const code = codeFromHash();
+    const r = route();
     parts.forEach((pt) => { scene.remove(pt.grp); if (pt.tag) pt.tag.remove(); });
     parts = []; selected = null;
+    await cargarIndice(r.proy);
+    pintarModulos(r.proy, r.mod);
+    if (indice) $('#proj').textContent = indice.proyecto.replace(' COCINA', ' · Cocina');
+    if (!r.mod) {
+      modoIndice(true);
+      $('#title').textContent = 'Módulos';
+      $('#meta').textContent = indice ? 'Elegí un módulo para verlo en 3D.' : 'No encontré este proyecto en el visor.';
+      return;
+    }
+    modoIndice(false);
     try {
-      const res = await fetch(code.toLowerCase() + '.json');
+      const res = await fetch(r.proy.toLowerCase() + '/' + r.mod.toLowerCase() + '.json');
       if (!res.ok) throw new Error('falta');
       data = await res.json();
     } catch (e) {
-      $('#meta').textContent = 'Este módulo todavía no está cargado en el visor (' + code + ').';
+      $('#meta').textContent = 'Este módulo todavía no está cargado en el visor (' + r.mod + ').';
       $('#title').innerHTML = '<span class="code"></span>';
-      $('#title .code').textContent = code;
+      $('#title .code').textContent = r.mod;
       $('#list').innerHTML = ''; $('#hwlist').innerHTML = '';
+      $('.stage').hidden = true;
       renderCard();
       return;
     }
     $('#proj').textContent = data.proyecto.replace(' COCINA', ' · Cocina');
     $('#title').innerHTML = '<span class="code"></span><span class="t"></span>';
     $('#title .code').textContent = data.modulo;
-    $('#title .t').textContent = data.nombre.charAt(0) + data.nombre.slice(1).toLowerCase();
+    $('#title .t').textContent = data.nombre;
     const madera = data.piezas.filter((p) => p.tipo !== 'herraje').length;
     const m = data.medidas;
     $('#meta').textContent = madera + ' piezas · ' + m[0] + ' × ' + m[1] + ' × ' + m[2] + ' mm (ancho × fondo × alto)';
@@ -392,7 +470,7 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
   toggle('#b-hw', 'hw');
   toggle('#b-num', 'num');
   $('#b-home').addEventListener('click', home);
-  window.addEventListener('hashchange', load);
+  window.addEventListener('hashchange', () => { window.scrollTo(0, 0); load(); });
   try {
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyState);
     new MutationObserver(applyState).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
