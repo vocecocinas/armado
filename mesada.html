@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mesada en 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Visor de marmolería: la mesada en 3D arriba, las uniones en color, la ficha de la pieza tocada abajo. */
+:root {
+  --bg: #eceeec;
+  --surface: #ffffff;
+  --stage: #dde1de;
+  --fg: #1a1d1b;
+  --muted: #5d6560;
+  --line: #c9cfcb;
+  --accent: #e2a900;
+  --tag-ink: #1a1d1b;
+  --stone: #3a3d40;
+  --ing: #f0b400;
+  --pul: #1d9bd1;
+  --rec: #d2553f;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111412; --surface: #1a1e1b; --stage: #2a302c; --fg: #e6e9e7; --muted: #9aa39d; --line: #2e3531;
+    --accent: #f2c230; --tag-ink: #141614; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111412; --surface: #1a1e1b; --stage: #2a302c; --fg: #e6e9e7; --muted: #9aa39d; --line: #2e3531;
+  --accent: #f2c230; --tag-ink: #141614; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 32px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px; }
+.top { display: grid; gap: 4px; }
+.eyebrow { font-family: var(--font-display); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-size: 13px; }
+h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 7vw, 44px); line-height: 1.02; text-wrap: balance; }
+.meta { margin: 2px 0 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.layout { display: grid; gap: 16px; }
+@media (min-width: 880px) { .layout { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; } }
+.stage { position: relative; background: var(--stage); border-radius: 10px; overflow: hidden; height: min(66vh, 600px); min-height: 360px; touch-action: none; }
+#view { position: absolute; inset: 0; }
+#view canvas { display: block; width: 100%; height: 100%; }
+#tags { position: absolute; inset: 0; pointer-events: none; }
+.tag {
+  position: absolute; transform: translate(-50%, -50%); font-family: var(--font-display); font-weight: 700; font-size: 13px;
+  background: var(--accent); color: var(--tag-ink); padding: 1px 6px; border-radius: 3px; white-space: nowrap; letter-spacing: .02em;
+  box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: opacity .2s;
+}
+.tag.dim, .tag.back { opacity: .3; }
+.tag.sel { background: var(--fg); color: var(--bg); }
+.tools { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.tools button {
+  font: 600 13px var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; padding: 7px 12px; cursor: pointer;
+}
+.tools button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tools button:focus-visible, .row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint { position: absolute; top: 8px; left: 10px; right: 10px; margin: 0; font-size: 12px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.sw { width: 22px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.25); flex: none; }
+.sw.ing { background: var(--ing); } .sw.pul { background: var(--pul); } .sw.rec { background: var(--rec); } .sw.vis { background: var(--stone); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; }
+.card .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.card .pc { font-family: var(--font-display); font-weight: 700; font-size: 34px; line-height: 1; background: var(--accent); color: var(--tag-ink); padding: 2px 8px; border-radius: 4px; }
+.card .nm { font-family: var(--font-display); font-weight: 700; font-size: 24px; text-transform: uppercase; letter-spacing: .02em; }
+.card .x { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--muted); }
+.card dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; }
+.card dt { color: var(--muted); font-size: 13px; padding-top: 1px; }
+.card dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.card .empty { color: var(--muted); margin: 0; }
+h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+.list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.row {
+  display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--fg); font: inherit; cursor: pointer;
+}
+.row[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.row .c { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.row .n { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .m { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.side { display: grid; gap: 16px; }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+.err { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+@media (prefers-reduced-motion: reduce) { .tag { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow" id="mat">Marmolería</div>
+    <h1 id="title">Mesada en 3D</h1>
+    <p class="meta" id="meta">Cargando la mesada…</p>
+  </header>
+
+  <div class="layout">
+    <div class="side">
+      <section class="stage" aria-label="Mesada en 3D">
+        <div id="view"></div>
+        <div id="tags"></div>
+        <p class="hint">Arrastrá para girar · pellizcá para acercar · tocá una pieza</p>
+        <div class="tools" role="toolbar" aria-label="Vista">
+          <button id="b-sep" type="button" aria-pressed="false">Separar piezas</button>
+          <button id="b-uni" type="button" aria-pressed="true">Uniones en color</button>
+          <button id="b-num" type="button" aria-pressed="true">Números</button>
+          <button id="b-front" type="button">De frente</button>
+          <button id="b-back" type="button">De atrás</button>
+        </div>
+      </section>
+      <ul class="legend" aria-label="Colores">
+        <li><span class="sw ing"></span>Inglete 45°</li>
+        <li><span class="sw pul"></span>Pulido</li>
+        <li><span class="sw rec"></span>Recto (va pegado)</li>
+        <li><span class="sw vis"></span>Cara que se ve</li>
+      </ul>
+      <p class="note">Tocá <b>Separar piezas</b> para abrir las uniones y acercate con dos dedos a cada esquina: amarillo es el corte a 45°, rojo es canto recto que va pegado contra otra pieza, celeste es pulido.</p>
+    </div>
+
+    <div class="side">
+      <section class="card" id="card" aria-live="polite">
+        <p class="empty">Tocá una pieza en la mesada o en la lista para ver sus medidas y cómo es cada unión.</p>
+      </section>
+      <section class="list">
+        <h2>Piezas</h2>
+        <ol id="list"></ol>
+      </section>
+      <p class="note" id="foot"></p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const view = $('#view'), tagsEl = $('#tags');
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let renderer, scene, camera, controls, data, parts = [], selected = null, sep = 0, sepTarget = 0, size = 2400, bachaLine = null;
+  const show = { uni: true, num: true };
+  const occ = new THREE.Raycaster();
+
+  function initThree() {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    view.appendChild(renderer.domElement);
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(32, 1, 10, 40000);
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.12;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x50555a, 0.9));
+    const d1 = new THREE.DirectionalLight(0xffffff, 0.7); d1.position.set(900, 2200, 1600); scene.add(d1);
+    const d2 = new THREE.DirectionalLight(0xffffff, 0.35); d2.position.set(-1600, 700, -1200); scene.add(d2);
+    new ResizeObserver(resize).observe(view);
+    resize();
+    let down = null;
+    renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!down) return;
+      const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
+      down = null;
+      if (moved < 7) pick(e);
+    });
+    animate();
+  }
+
+  function resize() {
+    const w = view.clientWidth || 300, h = view.clientHeight || 300;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  function mirar(dirx, diry, dirz) {
+    const dist = size / (2 * Math.tan((camera.fov * Math.PI) / 360)) * 1.25 / Math.min(1, camera.aspect * 0.9);
+    const dir = new THREE.Vector3(dirx, diry, dirz).normalize();
+    const target = new THREE.Vector3(0, 540, 0);
+    camera.position.copy(target.clone().add(dir.multiplyScalar(dist)));
+    controls.target.copy(target);
+    controls.update();
+  }
+  const deFrente = () => mirar(-0.55, 0.55, 1);
+  const deAtras = () => mirar(0.55, 0.6, -1);
+
+  const COL = {};
+  function colores() {
+    ['ing', 'pul', 'rec'].forEach((k) => { COL[k] = new THREE.Color(css('--' + k)).convertSRGBToLinear(); });
+    COL.vis = new THREE.Color(css('--stone')).convertSRGBToLinear();
+    COL.piso = COL.vis;
+  }
+
+  // una cara (polígono plano con huecos) -> triángulos con la normal hacia afuera
+  function triangular(cara, pos, col, nrm, color) {
+    const n = new THREE.Vector3(cara.n[0], cara.n[1], cara.n[2]);
+    const u = new THREE.Vector3().crossVectors(Math.abs(n.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0), n).normalize();
+    const v = new THREE.Vector3().crossVectors(n, u);
+    const P = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+    const to2 = (p) => new THREE.Vector2(p.dot(u), p.dot(v));
+    const outer = cara.o.map(P), holes = (cara.h || []).map((lp) => lp.map(P));
+    const all = outer.concat(...holes);
+    const tris = THREE.ShapeUtils.triangulateShape(outer.map(to2), holes.map((h) => h.map(to2)));
+    tris.forEach((t) => {
+      let a = all[t[0]], b = all[t[1]], c = all[t[2]];
+      const tn = new THREE.Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a));
+      if (tn.dot(n) < 0) { const tmp = b; b = c; c = tmp; }
+      [a, b, c].forEach((p) => { pos.push(p.x, p.y, p.z); nrm.push(n.x, n.y, n.z); col.push(color.r, color.g, color.b); });
+    });
+  }
+
+  function buildPart(p) {
+    const pos = [], nrm = [], colU = [], colS = [];
+    p.caras.forEach((cara) => {
+      triangular(cara, pos, colU, nrm, COL[cara.t] || COL.vis);
+    });
+    for (let i = 0; i < pos.length / 3; i++) colS.push(COL.vis.r, COL.vis.g, COL.vis.b);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    const cU = new THREE.Float32BufferAttribute(colU, 3), cS = new THREE.Float32BufferAttribute(colS, 3);
+    g.setAttribute('color', show.uni ? cU : cS);
+    g.computeBoundingBox();
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05, side: THREE.FrontSide, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const mesh = new THREE.Mesh(g, mat);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), new THREE.LineBasicMaterial({ color: 0x9aa1a6, transparent: true }));
+    const grp = new THREE.Group();
+    grp.add(mesh); grp.add(edges);
+    scene.add(grp);
+    const centro = new THREE.Vector3(); g.boundingBox.getCenter(centro);
+    const part = { p, grp, mesh, edges, mat, centro, cU, cS, g };
+    mesh.userData.part = part;
+    const t = document.createElement('div');
+    t.className = 'tag'; t.textContent = p.id;
+    tagsEl.appendChild(t);
+    part.tag = t;
+    return part;
+  }
+
+  function applyState() {
+    const acc = new THREE.Color(css('--accent'));
+    parts.forEach((part) => {
+      part.g.setAttribute('color', show.uni ? part.cU : part.cS);
+      const isSel = selected && part.p.id === selected;
+      const dim = selected && !isSel;
+      part.mat.opacity = dim ? 0.14 : 1;
+      part.mat.depthWrite = !dim;
+      part.mat.emissive = new THREE.Color(isSel ? acc : 0x000000);
+      part.mat.emissiveIntensity = isSel ? 0.22 : 0;
+      part.edges.material.opacity = dim ? 0.15 : 0.9;
+      part.tag.hidden = !show.num;
+      part.tag.classList.toggle('dim', !!dim);
+      part.tag.classList.toggle('sel', !!isSel);
+    });
+    document.querySelectorAll('.row').forEach((r) => r.setAttribute('aria-pressed', r.dataset.id === selected ? 'true' : 'false'));
+    renderCard();
+  }
+
+  function renderCard() {
+    const card = $('#card');
+    if (!selected) {
+      card.innerHTML = '<p class="empty">Tocá una pieza en la mesada o en la lista para ver sus medidas y cómo es cada unión.</p>';
+      return;
+    }
+    const i = data.info[selected];
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const canto = esc(i.canto).split(' · ').join('<br>');
+    card.innerHTML =
+      '<div class="head"><span class="pc">' + esc(selected) + '</span><span class="nm">' + esc(i.nombre) + '</span>' +
+      (i.cant > 1 ? '<span class="x">x' + i.cant + '</span>' : '') + '</div>' +
+      '<dl>' +
+      '<dt>Medidas</dt><dd>' + esc(i.medidas) + ' mm · 12 de espesor</dd>' +
+      '<dt>Uniones</dt><dd>' + canto + '</dd>' +
+      (i.nota ? '<dt>Ojo</dt><dd>' + esc(i.nota) + '</dd>' : '') +
+      '<dt>Sale de</dt><dd>' + esc(i.placa) + '</dd>' +
+      '</dl>';
+  }
+
+  function select(id) {
+    selected = id && selected === id ? null : id;
+    applyState();
+  }
+
+  function pick(e) {
+    const r = renderer.domElement.getBoundingClientRect();
+    const m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(m, camera);
+    const hit = ray.intersectObjects(parts.map((pt) => pt.mesh), false)[0];
+    select(hit ? hit.object.userData.part.p.id : null);
+  }
+
+  function buildList() {
+    const ol = $('#list');
+    ol.innerHTML = '';
+    Object.keys(data.info).forEach((id) => {
+      const i = data.info[id];
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'row'; b.dataset.id = id;
+      b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = '<span class="c"></span><span class="n"></span><span class="m"></span>';
+      b.querySelector('.c').textContent = id;
+      b.querySelector('.n').textContent = i.nombre + (i.cant > 1 ? ' (x' + i.cant + ')' : '');
+      b.querySelector('.m').textContent = i.medidas;
+      b.addEventListener('click', () => select(id));
+      li.appendChild(b);
+      ol.appendChild(li);
+    });
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    sep += (sepTarget - sep) * 0.12;
+    if (Math.abs(sepTarget - sep) < 0.001) sep = sepTarget;
+    parts.forEach((part) => {
+      const c = part.centro;
+      part.grp.position.set(c.x * 0.15 * sep, (c.y - 540) * 0.35 * sep, c.z * 0.45 * sep);
+    });
+    if (bachaLine) bachaLine.position.copy(parts[0].grp.position);
+    controls.update();
+    renderer.render(scene, camera);
+    const w = view.clientWidth, h = view.clientHeight;
+    const meshes = parts.map((pt) => pt.mesh);
+    parts.forEach((part) => {
+      if (part.tag.hidden) return;
+      const v = part.centro.clone().add(part.grp.position);
+      occ.set(camera.position, v.clone().sub(camera.position).normalize());
+      const hit = occ.intersectObjects(meshes, false)[0];
+      const tapado = !!hit && hit.object !== part.mesh && hit.distance < camera.position.distanceTo(v) - 20;
+      part.tag.classList.toggle('back', tapado && selected !== part.p.id);
+      v.project(camera);
+      part.tag.style.left = ((v.x + 1) / 2) * w + 'px';
+      part.tag.style.top = ((1 - v.y) / 2) * h + 'px';
+    });
+  }
+
+  async function load() {
+    const id = (location.hash || '#onyx-black').replace('#', '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+    try {
+      const res = await fetch('mesadas/' + id + '.json');
+      if (!res.ok) throw new Error('falta');
+      data = await res.json();
+    } catch (e) {
+      $('#meta').textContent = 'Esta mesada todavía no está cargada en el visor.';
+      $('.stage').hidden = true;
+      return;
+    }
+    colores();
+    $('#mat').textContent = data.material;
+    $('#title').textContent = data.nombre;
+    document.title = data.nombre;
+    const m = data.medidas;
+    const n = Object.values(data.info).reduce((s, i) => s + i.cant, 0);
+    $('#meta').textContent = n + ' piezas · ' + m[0] + ' × ' + m[1] + ' × ' + m[2] + ' mm (largo × fondo × alto) · ' + data.alturas;
+    $('#foot').textContent = 'Datos del plano de marmolería del ' + data.fecha + '. Los números son los mismos del plano.';
+    size = Math.max(m[0], m[1], m[2]);
+    parts = data.piezas.map(buildPart);
+    if (data.bacha && data.bacha.length) {
+      const g = new THREE.BufferGeometry().setFromPoints(data.bacha.map((a) => new THREE.Vector3(a[0], a[1] + 1, a[2])));
+      bachaLine = new THREE.LineLoop(g, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 30, gapSize: 18 }));
+      bachaLine.computeLineDistances();
+      scene.add(bachaLine);
+    }
+    buildList();
+    deFrente();
+    applyState();
+  }
+
+  initThree();
+  $('#b-sep').addEventListener('click', () => {
+    sepTarget = sepTarget ? 0 : 1;
+    const off = camera.position.clone().sub(controls.target).multiplyScalar(sepTarget ? 1.3 : 1 / 1.3);
+    camera.position.copy(controls.target.clone().add(off));
+    $('#b-sep').setAttribute('aria-pressed', String(!!sepTarget));
+  });
+  $('#b-uni').addEventListener('click', () => {
+    show.uni = !show.uni;
+    $('#b-uni').setAttribute('aria-pressed', String(show.uni));
+    applyState();
+  });
+  $('#b-num').addEventListener('click', () => {
+    show.num = !show.num;
+    $('#b-num').setAttribute('aria-pressed', String(show.num));
+    applyState();
+  });
+  $('#b-front').addEventListener('click', deFrente);
+  $('#b-back').addEventListener('click', deAtras);
+  window.addEventListener('hashchange', () => location.reload());
+  load();
+})();
+</script>
+</body>
+</html>
