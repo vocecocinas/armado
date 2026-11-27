@@ -22,6 +22,9 @@
   --ing: #f0b400;
   --pul: #1d9bd1;
   --rec: #d2553f;
+  --rob: #a8794f;
+  --gris: #9a9c98;
+  --zoc: #4a4a4a;
   --font-display: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -48,7 +51,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: c
 .meta { margin: 2px 0 0; color: var(--muted); font-variant-numeric: tabular-nums; }
 .layout { display: grid; gap: 16px; }
 @media (min-width: 880px) { .layout { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; } }
-.stage { position: relative; background: var(--stage); border-radius: 10px; overflow: hidden; height: min(66vh, 600px); min-height: 360px; touch-action: none; }
+.stage { position: relative; background: var(--stage); border-radius: 10px; overflow: hidden; height: clamp(320px, 82vw, 600px); touch-action: none; }
 #view { position: absolute; inset: 0; }
 #view canvas { display: block; width: 100%; height: 100%; }
 #tags { position: absolute; inset: 0; pointer-events: none; }
@@ -59,7 +62,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: c
 }
 .tag.dim, .tag.back { opacity: .3; }
 .tag.sel { background: var(--fg); color: var(--bg); }
-.tools { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .tools button {
   font: 600 13px var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
   border-radius: 999px; padding: 7px 12px; cursor: pointer;
@@ -70,7 +73,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: c
 .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .sw { width: 22px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.25); flex: none; }
-.sw.ing { background: var(--ing); } .sw.pul { background: var(--pul); } .sw.rec { background: var(--rec); } .sw.vis { background: var(--stone); }
+.sw.ing { background: var(--ing); } .sw.pul { background: var(--pul); } .sw.rec { background: var(--rec); } .sw.vis { background: var(--stone); } .sw.rob { background: var(--rob); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; }
 .card .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .card .pc { font-family: var(--font-display); font-weight: 700; font-size: 34px; line-height: 1; background: var(--accent); color: var(--tag-ink); padding: 2px 8px; border-radius: 4px; }
@@ -110,21 +113,24 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
         <div id="view"></div>
         <div id="tags"></div>
         <p class="hint">Arrastrá para girar · pellizcá para acercar · tocá una pieza</p>
-        <div class="tools" role="toolbar" aria-label="Vista">
+      </section>
+      <div class="tools" role="toolbar" aria-label="Vista">
+          <button id="b-mes" type="button" aria-pressed="true">Mesada</button>
+          <button id="b-mue" type="button" aria-pressed="false">Mueble</button>
           <button id="b-sep" type="button" aria-pressed="false">Separar piezas</button>
           <button id="b-uni" type="button" aria-pressed="true">Uniones en color</button>
           <button id="b-num" type="button" aria-pressed="true">Números</button>
           <button id="b-front" type="button">De frente</button>
           <button id="b-back" type="button">De atrás</button>
         </div>
-      </section>
       <ul class="legend" aria-label="Colores">
         <li><span class="sw ing"></span>Inglete 45°</li>
         <li><span class="sw pul"></span>Pulido</li>
         <li><span class="sw rec"></span>Recto (va pegado)</li>
+        <li id="ley-mue" hidden><span class="sw rob"></span>Mueble</li>
         <li><span class="sw vis"></span>Cara que se ve</li>
       </ul>
-      <p class="note">Tocá <b>Separar piezas</b> para abrir las uniones y acercate con dos dedos a cada esquina: amarillo es el corte a 45°, rojo es canto recto que va pegado contra otra pieza, celeste es pulido.</p>
+      <p class="note"><b>Mueble</b> muestra los módulos debajo de la mesada; con <b>Mesada</b> la sacás para ver solo el mueble. Tocá <b>Separar piezas</b> para abrir las uniones y acercate con dos dedos a cada esquina: amarillo es el corte a 45°, rojo es canto recto que va pegado contra otra pieza, celeste es pulido.</p>
     </div>
 
     <div class="side">
@@ -148,7 +154,8 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
   const view = $('#view'), tagsEl = $('#tags');
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   let renderer, scene, camera, controls, data, parts = [], selected = null, sep = 0, sepTarget = 0, size = 2400, bachaLine = null;
-  const show = { uni: true, num: true };
+  const show = { uni: true, num: true, mes: true, mue: false };
+  let mueble = [];
   const occ = new THREE.Raycaster();
 
   function initThree() {
@@ -248,6 +255,26 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
     return part;
   }
 
+  // mueble: una malla por color (roble, gris, zócalo), fija (no se separa)
+  function buildMueble(caras) {
+    const grupos = {};
+    caras.forEach((c) => { (grupos[c.c] = grupos[c.c] || []).push(c); });
+    return Object.keys(grupos).map((k) => {
+      const col = new THREE.Color(css('--' + k) || '#a8794f').convertSRGBToLinear();
+      const pos = [], nrm = [], cc = [];
+      grupos[k].forEach((cara) => triangular(cara, pos, cc, nrm, col));
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), new THREE.LineBasicMaterial({ color: 0x2a2219, transparent: true, opacity: 0.55 }));
+      const grp = new THREE.Group(); grp.add(mesh); grp.add(edges); grp.visible = show.mue;
+      scene.add(grp);
+      return grp;
+    });
+  }
+
   function applyState() {
     const acc = new THREE.Color(css('--accent'));
     parts.forEach((part) => {
@@ -259,10 +286,14 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
       part.mat.emissive = new THREE.Color(isSel ? acc : 0x000000);
       part.mat.emissiveIntensity = isSel ? 0.22 : 0;
       part.edges.material.opacity = dim ? 0.15 : 0.9;
-      part.tag.hidden = !show.num;
+      part.grp.visible = show.mes;
+      part.tag.hidden = !show.num || !show.mes;
       part.tag.classList.toggle('dim', !!dim);
       part.tag.classList.toggle('sel', !!isSel);
     });
+    if (bachaLine) bachaLine.visible = show.mes;
+    mueble.forEach((mm) => { mm.visible = show.mue; });
+    $('#ley-mue').hidden = !show.mue;
     document.querySelectorAll('.row').forEach((r) => r.setAttribute('aria-pressed', r.dataset.id === selected ? 'true' : 'false'));
     renderCard();
   }
@@ -297,7 +328,7 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
     const m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(m, camera);
-    const hit = ray.intersectObjects(parts.map((pt) => pt.mesh), false)[0];
+    const hit = show.mes ? ray.intersectObjects(parts.map((pt) => pt.mesh), false)[0] : null;
     select(hit ? hit.object.userData.part.p.id : null);
   }
 
@@ -332,7 +363,7 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
     controls.update();
     renderer.render(scene, camera);
     const w = view.clientWidth, h = view.clientHeight;
-    const meshes = parts.map((pt) => pt.mesh);
+    const meshes = parts.map((pt) => pt.mesh).concat(show.mue ? mueble.map((mm) => mm.children[0]) : []);
     parts.forEach((part) => {
       if (part.tag.hidden) return;
       const v = part.centro.clone().add(part.grp.position);
@@ -373,6 +404,8 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
       bachaLine.computeLineDistances();
       scene.add(bachaLine);
     }
+    mueble = buildMueble(data.mueble || []);
+    $('#b-mue').hidden = mueble.length === 0;
     buildList();
     deFrente();
     applyState();
@@ -384,6 +417,16 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
     const off = camera.position.clone().sub(controls.target).multiplyScalar(sepTarget ? 1.3 : 1 / 1.3);
     camera.position.copy(controls.target.clone().add(off));
     $('#b-sep').setAttribute('aria-pressed', String(!!sepTarget));
+  });
+  [['#b-mes', 'mes'], ['#b-mue', 'mue']].forEach(([bid, key]) => {
+    $(bid).addEventListener('click', () => {
+      show[key] = !show[key];
+      if (!show.mes && !show.mue) { show[key === 'mes' ? 'mue' : 'mes'] = true; }
+      $('#b-mes').setAttribute('aria-pressed', String(show.mes));
+      $('#b-mue').setAttribute('aria-pressed', String(show.mue));
+      if (!show.mes) selected = null;
+      applyState();
+    });
   });
   $('#b-uni').addEventListener('click', () => {
     show.uni = !show.uni;
