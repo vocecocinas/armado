@@ -425,11 +425,14 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
     parts = []; selected = null;
     await cargarIndice(r.proy);
     pintarModulos(r.proy, r.mod);
-    if (indice) $('#proj').textContent = indice.proyecto.replace(' COCINA', ' · Cocina');
+    // proyecto y fecha del despiece: de los datos (sin datos, el código que trae el QR, no el de otro proyecto)
+    $('#proj').textContent = indice ? indice.proyecto.replace(' COCINA', ' · Cocina') : r.proy;
+    $('#foot').textContent = (indice && indice.fecha ? 'Datos del despiece del ' + indice.fecha + '. ' : '') +
+      'El número de cada pieza es el mismo de su etiqueta y de su proyecto en Maestro.';
     if (!r.mod) {
       modoIndice(true);
       $('#title').textContent = 'Módulos';
-      $('#meta').textContent = indice ? 'Elegí un módulo para verlo en 3D.' : 'No encontré este proyecto en el visor.';
+      $('#meta').textContent = indice ? 'Elegí un módulo para verlo en 3D.' : 'El proyecto ' + r.proy + ' todavía no está cargado en el visor.';
       return;
     }
     modoIndice(false);
@@ -438,7 +441,8 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
       if (!res.ok) throw new Error('falta');
       data = await res.json();
     } catch (e) {
-      $('#meta').textContent = 'Este módulo todavía no está cargado en el visor (' + r.mod + ').';
+      $('#meta').textContent = indice ? 'Este módulo todavía no está cargado en el visor (' + r.proy + ' ' + r.mod + ').'
+        : 'El proyecto ' + r.proy + ' todavía no está cargado en el visor.';
       $('#title').innerHTML = '<span class="code"></span>';
       $('#title .code').textContent = r.mod;
       $('#list').innerHTML = ''; $('#hwlist').innerHTML = '';
