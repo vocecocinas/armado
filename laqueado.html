@@ -24,19 +24,21 @@
   --canto-off: #8d948f;
   --franja: #d0021b;
   --cota: #2f3532;
+  --herraje: #1f5fbf;
+  --herraje-ink: #1f5fbf;
   --font-display: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #111412; --surface: #1a1e1b; --stage: #3a403c; --fg: #e6e9e7; --muted: #9aa39d; --line: #2e3531;
-    --accent: #f2c230; --tag-ink: #141614; --canto-on: #f4f6f5; --canto-off: #8d948f; --cota: #e6e9e7; --crudo: #e9ebe9;
+    --accent: #f2c230; --tag-ink: #141614; --canto-on: #f4f6f5; --canto-off: #8d948f; --cota: #e6e9e7; --crudo: #e9ebe9; --herraje: #5b9bf0; --herraje-ink: #8bb8f5;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #111412; --surface: #1a1e1b; --stage: #3a403c; --fg: #e6e9e7; --muted: #9aa39d; --line: #2e3531;
-  --accent: #f2c230; --tag-ink: #141614; --canto-on: #f4f6f5; --canto-off: #8d948f; --cota: #e6e9e7; --crudo: #e9ebe9;
+  --accent: #f2c230; --tag-ink: #141614; --canto-on: #f4f6f5; --canto-off: #8d948f; --cota: #e6e9e7; --crudo: #e9ebe9; --herraje: #5b9bf0; --herraje-ink: #8bb8f5;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -84,6 +86,14 @@ svg .cn { stroke: var(--canto-off); stroke-width: 1.5px; stroke-dasharray: 5 4; 
 svg .fr { stroke: var(--franja); stroke-width: 3px; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; }
 svg .fd { stroke: var(--franja); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 svg .ft { fill: var(--franja); font-family: var(--font-display); font-weight: 700; }
+svg .ti { stroke: var(--herraje); stroke-width: 7px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+svg .ta { fill: #ffffff; stroke: var(--herraje); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+svg .bi { fill: color-mix(in srgb, var(--herraje) 22%, #ffffff); stroke: var(--herraje); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+svg .hd { stroke: var(--herraje); stroke-width: 1.2px; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+svg .ht { fill: var(--herraje); font-family: var(--font-display); font-weight: 700; }
+.her { margin: 0; padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--herraje) 10%, transparent); border-left: 4px solid var(--herraje); font-size: 15px; display: grid; gap: 4px; }
+.her b { color: var(--herraje-ink); }
+.her .ojo { color: var(--franja); font-weight: 600; }
 svg .dm { stroke: var(--cota); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
 svg .dt { fill: var(--cota); font-family: var(--font-display); font-weight: 700; }
 .idx { display: grid; gap: 10px; }
@@ -116,7 +126,11 @@ function leyenda(tipo, ranura) {
   ];
   if (tipo === 'franja') items.push(['<line x1="2" y1="10" x2="32" y2="10" stroke="var(--franja)" stroke-width="3" stroke-dasharray="8 6"/>', 'Borde de la franja']);
   if (ranura) items.push(['<rect x="2" y="7" width="30" height="6" fill="var(--laca-ranura)" stroke="var(--canto-on)" stroke-width="1"/>', 'Ranura (se laquea por dentro)']);
-  if (tipo === 'dos') items.push(['<rect x="5" y="3" width="24" height="14" fill="none" stroke="#8a6d00" stroke-width="2"/>', 'Moldura']);
+  if (tipo === 'dos') {
+    items.push(['<rect x="5" y="3" width="24" height="14" fill="none" stroke="#8a6d00" stroke-width="2"/>', 'Moldura']);
+    items.push(['<line x1="9" y1="10" x2="25" y2="10" stroke="var(--herraje)" stroke-width="6" stroke-linecap="round"/><circle cx="9" cy="10" r="3.5" fill="#fff" stroke="var(--herraje)" stroke-width="1.5"/><circle cx="25" cy="10" r="3.5" fill="#fff" stroke="var(--herraje)" stroke-width="1.5"/>', 'Tirador (2 agujeros a 96)']);
+    items.push(['<circle cx="17" cy="10" r="7.5" fill="color-mix(in srgb, var(--herraje) 22%, #fff)" stroke="var(--herraje)" stroke-width="2"/>', 'Bisagra (cazoleta Ø35)']);
+  }
   return '<div class="ley" aria-label="Referencias">' + items.map(([s, t]) => `<span><svg viewBox="0 0 34 20" aria-hidden="true">${s}</svg>${t}</span>`).join('') + '</div>';
 }
 
@@ -128,6 +142,7 @@ function card(it) {
     <div><div class="nm">${esc(it.nombre)}</div><div class="mod">${esc(it.modulo)}</div></div>
     <div class="dims">${esc(it.medidas)} · ${it.esp} mm</div>
     <div class="cn">${esc(it.cantos)}</div>
+    ${(it.herrajes || []).length ? `<div class="her">${it.herrajes.map(t => t.startsWith('OJO') ? `<span class="ojo">${esc(t)}</span>` : `<span>${esc(t).replace(/^(Tirador|Bisagras):/, '<b>$1:</b>')}</span>`).join('')}</div>` : ''}
     ${it.nota ? `<p class="nota">${esc(it.nota)}</p>` : ''}
     <div class="vistas">${vistas}</div>
   </article>`;
