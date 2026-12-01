@@ -10,3 +10,9 @@ Visor 3D de módulos para el taller.
 
 - `mesada.html#<nombre>` abre la mesada en 3D con las uniones en color (inglete, pulido, recto) y la ficha de cada pieza.
 - Los datos están en `mesadas/<nombre>.json` (ej. `mesadas/onyx-black.json`); los números de pieza son los del plano de marmolería.
+
+## Laqueado (cabina de laqueado)
+
+- `laqueado.html#<PROYECTO>-<TIPO>` abre el plano de laqueado de un tipo: `DOS` (dos caras), `UNA` (una cara) o `FRANJA` (una cara + franja atrás). Un QR por tipo (ej. `#AQAF-DOS`).
+- Sin tipo (`#AQAF`) muestra los tres.
+- Los datos están en `laqueado/<proyecto>.json` (ej. `laqueado/aqaf.json`): cada pieza con su número P del despiece, medidas, cantos que se laquean y el dibujo de cada cara (amarillo = se laquea).
