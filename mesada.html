@@ -25,6 +25,8 @@
   --rob: #a8794f;
   --gris: #9a9c98;
   --zoc: #4a4a4a;
+  --elec: #5b5f63;
+  --vid: #a9c4cc;
   --font-display: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -126,7 +128,7 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
       <ul class="legend" aria-label="Colores">
         <li><span class="sw ing"></span>Inglete 45°</li>
         <li><span class="sw pul"></span>Pulido</li>
-        <li><span class="sw rec"></span>Recto (va pegado)</li>
+        <li><span class="sw rec"></span>Recto (sin pulir)</li>
         <li id="ley-mue" hidden><span class="sw rob"></span>Mueble</li>
         <li><span class="sw vis"></span>Cara que se ve</li>
       </ul>
@@ -311,7 +313,7 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
       '<div class="head"><span class="pc">' + esc(selected) + '</span><span class="nm">' + esc(i.nombre) + '</span>' +
       (i.cant > 1 ? '<span class="x">x' + i.cant + '</span>' : '') + '</div>' +
       '<dl>' +
-      '<dt>Medidas</dt><dd>' + esc(i.medidas) + ' mm · 12 de espesor</dd>' +
+      '<dt>Medidas</dt><dd>' + esc(i.medidas) + ' mm · ' + (i.esp || data.espesor || 12) + ' de espesor</dd>' +
       '<dt>Uniones</dt><dd>' + canto + '</dd>' +
       (i.nota ? '<dt>Ojo</dt><dd>' + esc(i.nota) + '</dd>' : '') +
       '<dt>Sale de</dt><dd>' + esc(i.placa) + '</dd>' +
@@ -404,6 +406,7 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
       bachaLine.computeLineDistances();
       scene.add(bachaLine);
     }
+    if (data.verMueble) { show.mue = true; $('#b-mue').setAttribute('aria-pressed', 'true'); }
     mueble = buildMueble(data.mueble || []);
     $('#b-mue').hidden = mueble.length === 0;
     buildList();
