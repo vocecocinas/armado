@@ -17,4 +17,4 @@ Visor 3D de módulos para el taller.
 - `laqueado.html#<PROYECTO>-<TIPO>` abre el plano de laqueado de un tipo: `DOS` (dos caras), `UNA` (una cara) o `FRANJA` (una cara + franja atrás). Un QR por tipo (ej. `#AQAF-DOS`).
 - Sin tipo (`#AQAF`) muestra los tipos que tiene el proyecto (los que no tienen piezas no aparecen, ej. `#DAIANA` no tiene franja).
 - Los datos están en `laqueado/<proyecto>.json` (ej. `laqueado/aqaf.json`): cada pieza con su número P del despiece, medidas, cantos que se laquean y el dibujo de cada cara (amarillo = se laquea).
-- P-DC-C (DAIANA COCINA): `#DAIANA-DOS` y `#DAIANA-UNA` (`laqueado/daiana.json`).
+- P-DC-C (DAIANA COCINA): `#DAIANA-DOS`, `#DAIANA-UNA` y `#DAIANA-FRANJA` (`laqueado/daiana.json`).
