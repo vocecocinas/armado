@@ -19,3 +19,4 @@ Visor 3D de módulos para el taller.
 - Sin tipo (`#AQAF`) muestra los tipos que tiene el proyecto (los que no tienen piezas no aparecen, ej. `#DAIANA` no tiene franja).
 - Los datos están en `laqueado/<proyecto>.json` (ej. `laqueado/aqaf.json`): cada pieza con su número P del despiece, medidas, cantos que se laquean y el dibujo de cada cara (amarillo = se laquea).
 - P-DC-C (DAIANA COCINA): `#DAIANA-DOS`, `#DAIANA-UNA` y `#DAIANA-FRANJA` (`laqueado/daiana.json`).
+- Opcional en el JSON: `color` (ej. `"color": "REALIST BEIGE"`) se muestra bien grande arriba de cada página. P-DC-C se laquea en Realist Beige.

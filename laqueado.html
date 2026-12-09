@@ -72,6 +72,8 @@ nav.tipos a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .mod { color: var(--muted); font-size: 14px; }
 .dims { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 17px; }
 .cn { font-size: 15px; }
+.color-laca { margin: 10px 0 0; font-family: var(--font-display); font-size: 22px; line-height: 1.2; padding: 8px 12px; border-radius: 6px; background: color-mix(in srgb, var(--laca) 35%, transparent); border-left: 6px solid var(--laca-ranura); }
+.color-laca b { font-weight: 800; letter-spacing: .02em; }
 .nota { margin: 0; font-size: 14px; background: color-mix(in srgb, var(--accent) 18%, transparent); border-left: 4px solid var(--accent); padding: 6px 10px; border-radius: 4px; }
 .vistas { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 figure { margin: 0; background: var(--stage); border-radius: 8px; padding: 8px; display: grid; gap: 4px; }
@@ -161,12 +163,13 @@ async function main() {
     app.innerHTML = `<div class="err">No encontré el plano de laqueado de ${esc(proj)}.</div>`; return;
   }
   document.title = `Laqueado ${data.proyecto}`;
+  const colorLaca = data.color ? `<p class="color-laca">Color del laqueado: <b>${esc(data.color)}</b></p>` : '';
   const orden = ORDEN.filter(([k]) => data.tipos[TIPOS[k]] && data.tipos[TIPOS[k]].piezas);
   const nav = '<nav class="tipos" aria-label="Tipos de laqueado">' + orden.map(([k, t]) =>
     `<a href="#${proj}-${k}"${k === tipoK ? ' aria-current="page"' : ''}>${t} (${data.tipos[TIPOS[k]].piezas})</a>`).join('') + '</nav>';
   const tipo = data.tipos[TIPOS[tipoK]] ? TIPOS[tipoK] : undefined;
   if (!tipo) {
-    app.innerHTML = `<header><div class="eyebrow">${esc(data.nombre)} · ${esc(data.fecha)}</div><h1>Plano de laqueado</h1></header>
+    app.innerHTML = `<header><div class="eyebrow">${esc(data.nombre)} · ${esc(data.fecha)}</div><h1>Plano de laqueado</h1>${colorLaca}</header>
       <div class="idx">${orden.map(([k, t]) => { const d = data.tipos[TIPOS[k]]; return `<a href="#${proj}-${k}"><b>${esc(d.titulo)}</b><span>${d.piezas} piezas</span></a>`; }).join('')}</div>`;
     return;
   }
@@ -174,6 +177,7 @@ async function main() {
   app.innerHTML = `<header>
       <div class="eyebrow">${esc(data.nombre)} · Laqueado · ${esc(data.fecha)}</div>
       <h1>${esc(d.titulo)}</h1>
+      ${colorLaca}
       <p class="sub">${esc(d.sub)}</p>
       <p class="meta">${d.piezas} piezas en ${d.items.length} tarjetas</p>
     </header>${nav}${leyenda(tipo, d)}<div class="grid">${d.items.map(card).join('')}</div>`;
