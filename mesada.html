@@ -27,6 +27,7 @@
   --zoc: #4a4a4a;
   --elec: #5b5f63;
   --vid: #a9c4cc;
+  --bla: #ecebe6;
   --font-display: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -207,7 +208,7 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
   const COL = {};
   function colores() {
     ['ing', 'pul', 'rec'].forEach((k) => { COL[k] = new THREE.Color(css('--' + k)).convertSRGBToLinear(); });
-    COL.vis = new THREE.Color(css('--stone')).convertSRGBToLinear();
+    COL.vis = new THREE.Color((data && data.colorPiedra) || css('--stone')).convertSRGBToLinear();
     COL.piso = COL.vis;
   }
 
@@ -391,6 +392,7 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
       return;
     }
     colores();
+    if (data.colorPiedra) document.querySelectorAll('.sw.vis').forEach((e) => { e.style.background = data.colorPiedra; });
     $('#mat').textContent = data.material;
     $('#title').textContent = data.nombre;
     document.title = data.nombre;

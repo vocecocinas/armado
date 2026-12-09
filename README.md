@@ -12,6 +12,7 @@ Visor 3D de módulos para el taller.
 - `mesada.html#<nombre>` abre la mesada en 3D con las uniones en color (inglete, pulido, recto) y la ficha de cada pieza.
 - Los datos están en `mesadas/<nombre>.json` (ej. `mesadas/onyx-black.json`); los números de pieza son los del plano de marmolería.
 - Opcionales en el JSON: `espesor` (mm, por defecto 12) y `verMueble: true` para que abra mostrando los muebles (ej. `mesadas/nfe-cocina.json`).
+- `colorPiedra` (ej. `"#d8cdbb"`) cambia el color de la piedra para piedras claras. AG-PC Vanitory (Taj Mahal 12 mm, con el vanitory): `mesada.html#agpc-vanitory`.
 
 ## Laqueado (cabina de laqueado)
 
