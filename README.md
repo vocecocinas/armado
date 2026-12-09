@@ -5,6 +5,7 @@ Visor 3D de módulos para el taller.
 - Cada QR abre `vocecocinas.github.io/armado/#<PROYECTO>-<MÓDULO>` (ej. `#MUFYA-M8`).
 - Sin módulo (`#MUFYA`) muestra la lista de módulos del proyecto.
 - Los datos de cada proyecto están en su carpeta (`mufya/`), un archivo por módulo.
+- P-DA (cliente DA, un solo nesting): lavadero `#DALAV-M1`…`#DALAV-M11` (`dalav/`) y rack TV `#DARTV-M1`…`#DARTV-M7` (`dartv/`). Armados desde la geometría del SKP de cada trabajo; los módulos que van contra la pared del costado se muestran girados para que se vean de frente.
 
 ## Mesadas (marmolería)
 
