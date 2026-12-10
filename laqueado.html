@@ -103,6 +103,31 @@ svg .dt { fill: var(--cota); font-family: var(--font-display); font-weight: 700;
 .idx b { font-family: var(--font-display); font-size: 24px; }
 .idx span { color: var(--muted); }
 .err { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+/* entrada a la cabina: los chicos marcan desde el celular las piezas que entraron (se guarda en Make, lo ven todos) */
+:root { --ok: #1f8a4c; --ok-bg: color-mix(in srgb, #1f8a4c 14%, transparent); }
+.card.ok { border-color: var(--ok); box-shadow: inset 6px 0 0 var(--ok); }
+.cab { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.card.ok .cab { background: var(--ok-bg); border-color: var(--ok); }
+.cab .est { display: grid; line-height: 1.2; }
+.cab .est b { font-family: var(--font-display); font-size: 22px; }
+.cab .est small { color: var(--muted); font-size: 13px; }
+.cab button { font: 700 18px var(--font-display); letter-spacing: .03em; border-radius: 8px; border: 0; padding: 12px 14px; min-height: 48px; cursor: pointer; }
+.cab .mas { background: var(--fg); color: var(--bg); }
+.card.ok .cab .mas { background: var(--ok); color: #fff; }
+.cab .menos { background: transparent; color: var(--muted); border: 1px solid var(--line); min-width: 48px; font-size: 22px; padding: 8px 10px; }
+.cab button:disabled { opacity: .45; cursor: default; }
+.cab button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.estado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 15px; }
+.estado .barra { flex: 1 1 160px; height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.estado .barra i { display: block; height: 100%; background: var(--ok); width: 0; }
+.estado button, .estado label { font: 600 14px var(--font-body); background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.estado .aviso { color: var(--franja); font-weight: 600; }
+.solo-faltan .card.ok { display: none; }
+.quien-dlg { position: fixed; inset: 0; background: rgb(0 0 0 / .45); display: grid; place-items: center; padding: 20px; z-index: 10; }
+.quien-dlg div { background: var(--surface); color: var(--fg); border-radius: 12px; padding: 18px; display: grid; gap: 10px; width: min(360px, 100%); }
+.quien-dlg b { font-family: var(--font-display); font-size: 24px; }
+.quien-dlg button { font: 700 20px var(--font-display); padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.idx .prog { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -136,11 +161,23 @@ function leyenda(tipo, d) {
   return '<div class="ley" aria-label="Referencias">' + items.map(([s, t]) => `<span><svg viewBox="0 0 34 20" aria-hidden="true">${s}</svg>${t}</span>`).join('') + '</div>';
 }
 
+function clave(it) { return it.P.map(pc).join('+'); }
+
+function cab(it) {
+  const k = clave(it);
+  return `<div class="cab" data-k="${k}" data-t="${it.cant}">
+      <button class="menos" type="button" aria-label="Corregir: una menos">−</button>
+      <div class="est"><b>0 de ${it.cant}</b><small>entraron a la cabina</small></div>
+      <button class="mas" type="button">ENTRÓ</button>
+    </div>`;
+}
+
 function card(it) {
   const ps = it.P.map((n, i) => (i ? '<span class="plus">+</span>' : '') + `<span class="pc">${pc(n)}</span>`).join('');
   const vistas = it.vistas.map(v => `<figure>${v.titulo ? `<figcaption>${esc(v.titulo)}</figcaption>` : ''}${v.svg}</figure>`).join('');
-  return `<article class="card">
+  return `<article class="card" data-k="${clave(it)}">
     <div class="head">${ps}<span class="x">×${it.cant}</span></div>
+    ${cab(it)}
     <div><div class="nm">${esc(it.nombre)}</div><div class="mod">${esc(it.modulo)}</div></div>
     <div class="dims">${esc(it.medidas)} · ${it.esp} mm</div>
     <div class="cn">${esc(it.cantos)}</div>
@@ -167,22 +204,150 @@ async function main() {
   const orden = ORDEN.filter(([k]) => data.tipos[TIPOS[k]] && data.tipos[TIPOS[k]].piezas);
   const nav = '<nav class="tipos" aria-label="Tipos de laqueado">' + orden.map(([k, t]) =>
     `<a href="#${proj}-${k}"${k === tipoK ? ' aria-current="page"' : ''}>${t} (${data.tipos[TIPOS[k]].piezas})</a>`).join('') + '</nav>';
+  PROY = proj;
+  const todos = Object.entries(data.tipos).flatMap(([t, d]) => d.items.map(it => ({ ...it, _tipo: t })));
+  const modK = /^M\d+[A-Z]?$/.test(tipoK || '') ? tipoK : null;
   const tipo = data.tipos[TIPOS[tipoK]] ? TIPOS[tipoK] : undefined;
+  if (modK) {
+    // desde el QR de la etiqueta (visor del módulo): las piezas que se laquean de ese módulo, de todos los tipos
+    const its = todos.filter(it => String(it.modulo).split(' ')[0].toUpperCase() === modK);
+    const nomb = { dos: 'dos caras', una: 'una cara', franja: 'una cara + franja' };
+    VISTA = its;
+    app.innerHTML = `<header>
+      <div class="eyebrow">${esc(data.nombre)} · Laqueado</div>
+      <h1>Módulo ${esc(modK)}</h1>
+      ${colorLaca}
+      <p class="meta">${its.length ? its.reduce((a, it) => a + it.cant, 0) + ' piezas para laquear en este módulo' : 'Este módulo no tiene piezas laqueadas.'}</p>
+    </header>${estadoHtml()}${nav}<div class="grid">${its.map(it => card(it).replace('<div class="mod">', `<div class="mod">Laqueado ${nomb[it._tipo] || ''} · `)).join('')}</div>`;
+    pintar(); leer();
+    window.scrollTo(0, 0);
+    return;
+  }
   if (!tipo) {
+    VISTA = todos;
     app.innerHTML = `<header><div class="eyebrow">${esc(data.nombre)} · ${esc(data.fecha)}</div><h1>Plano de laqueado</h1>${colorLaca}</header>
-      <div class="idx">${orden.map(([k, t]) => { const d = data.tipos[TIPOS[k]]; return `<a href="#${proj}-${k}"><b>${esc(d.titulo)}</b><span>${d.piezas} piezas</span></a>`; }).join('')}</div>`;
+      ${estadoHtml()}
+      <div class="idx">${orden.map(([k, t]) => { const d = data.tipos[TIPOS[k]]; return `<a href="#${proj}-${k}" data-tipo="${TIPOS[k]}"><b>${esc(d.titulo)}</b><span>${d.piezas} piezas</span><span class="prog"></span></a>`; }).join('')}</div>`;
+    pintar(); leer();
     return;
   }
   const d = data.tipos[tipo];
+  VISTA = d.items;
   app.innerHTML = `<header>
       <div class="eyebrow">${esc(data.nombre)} · Laqueado · ${esc(data.fecha)}</div>
       <h1>${esc(d.titulo)}</h1>
       ${colorLaca}
       <p class="sub">${esc(d.sub)}</p>
       <p class="meta">${d.piezas} piezas en ${d.items.length} tarjetas</p>
-    </header>${nav}${leyenda(tipo, d)}<div class="grid">${d.items.map(card).join('')}</div>`;
+    </header>${estadoHtml()}${nav}${leyenda(tipo, d)}<div class="grid">${d.items.map(card).join('')}</div>`;
+  pintar(); leer();
   window.scrollTo(0, 0);
 }
+
+// ---------------------------------------------------------------- entrada a la cabina (compartido por Make)
+const HOOK = 'https://hook.us2.make.com/114u78kcyqnnt3wakrw4zfvlx1s6ahh2';
+let PROY = '', VISTA = [], ESTADO = {}, LEIDO = false, ERROR = '';
+const guardado = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+function estadoHtml() {
+  return `<div class="estado" id="estado"><span id="est-txt">Leyendo lo que ya entró a la cabina…</span><span class="barra"><i id="est-bar"></i></span>
+    <label><input type="checkbox" id="faltan"> Ver solo las que faltan</label>
+    <button type="button" id="quien-b"></button></div>`;
+}
+
+function pintar() {
+  let hechas = 0, total = 0;
+  VISTA.forEach(it => { const e = ESTADO[clave(it)]; total += it.cant; hechas += Math.min(e ? e.n : 0, it.cant); });
+  document.querySelectorAll('.cab').forEach(c => {
+    const k = c.dataset.k, t = +c.dataset.t, e = ESTADO[k] || { n: 0 };
+    const n = Math.min(e.n, t);
+    c.querySelector('b').textContent = `${n} de ${t}`;
+    c.querySelector('small').textContent = n ? `entraron a la cabina${e.f ? ' · ' + e.f : ''}${e.q ? ' · ' + e.q : ''}` : 'entraron a la cabina';
+    c.querySelector('.menos').disabled = !n;
+    const mas = c.querySelector('.mas');
+    mas.disabled = n >= t;
+    mas.textContent = n >= t ? '✓ ENTRÓ' : (t > 1 ? '+1 ENTRÓ' : 'ENTRÓ');
+    c.closest('.card').classList.toggle('ok', n >= t);
+  });
+  document.querySelectorAll('.idx a[data-tipo]').forEach(a => {
+    const its = VISTA.filter(it => it._tipo === a.dataset.tipo);
+    const h = its.reduce((s, it) => s + Math.min((ESTADO[clave(it)] || { n: 0 }).n, it.cant), 0), t = its.reduce((s, it) => s + it.cant, 0);
+    a.querySelector('.prog').textContent = LEIDO ? `Entraron a la cabina: ${h} de ${t}` : '';
+  });
+  const tx = document.getElementById('est-txt');
+  if (tx) {
+    tx.innerHTML = ERROR ? `<span class="aviso">${esc(ERROR)}</span>` :
+      (LEIDO ? `Entraron a la cabina: <b>${hechas} de ${total}</b> piezas` : 'Leyendo lo que ya entró a la cabina…');
+    document.getElementById('est-bar').style.width = total ? (100 * hechas / total) + '%' : '0';
+    const qb = document.getElementById('quien-b');
+    const q = guardado('voceQuien');
+    qb.textContent = q ? `Marca: ${q} (cambiar)` : '¿Quién marca?';
+  }
+}
+
+function cargarEstado(lista) {
+  const nuevo = {};
+  (Array.isArray(lista) ? lista : []).forEach(r => { if (r && r.p) nuevo[r.p] = { n: +r.n || 0, f: r.f || '', q: r.q || '' }; });
+  ESTADO = nuevo; LEIDO = true; ERROR = '';
+  pintar();
+}
+
+async function llamar(params) {
+  const u = HOOK + '?' + new URLSearchParams({ proyecto: PROY, ...params });
+  const r = await fetch(u, { cache: 'no-store' });
+  const t = await r.text();
+  try { return JSON.parse(t); } catch (e) { return []; }   // sin nada marcado Make contesta "Accepted"
+}
+
+async function leer() {
+  try { cargarEstado(await llamar({ accion: 'leer' })); }
+  catch (e) { ERROR = 'Sin conexión: no se pudo leer lo que ya entró. Probá de nuevo en un rato.'; pintar(); }
+}
+
+function pedirQuien() {
+  return new Promise(res => {
+    const d = document.createElement('div');
+    d.className = 'quien-dlg';
+    d.innerHTML = `<div role="dialog" aria-label="Quién marca"><b>¿Quién marca?</b>
+      <button type="button" data-q="Ezequiel">Ezequiel</button><button type="button" data-q="Marcos">Marcos</button>
+      <button type="button" data-q="otro">Otro…</button></div>`;
+    d.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) { if (e.target === d) { d.remove(); res(''); } return; }
+      let q = b.dataset.q;
+      if (q === 'otro') q = (prompt('Tu nombre') || '').trim();
+      q = q.replace(/["\\]/g, '').slice(0, 30);
+      if (q) guardar('voceQuien', q);
+      d.remove(); res(q);
+    });
+    document.body.appendChild(d);
+  });
+}
+
+async function marcar(c, delta) {
+  let q = guardado('voceQuien');
+  if (!q) q = await pedirQuien();
+  if (!q) return;
+  const k = c.dataset.k, t = +c.dataset.t;
+  const n = Math.max(0, Math.min(t, ((ESTADO[k] || {}).n || 0) + delta));
+  ESTADO[k] = { n, f: 'recién', q };
+  pintar();
+  c.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  try { cargarEstado(await llamar({ accion: 'marcar', pieza: k, cant: n, total: t, quien: q })); }
+  catch (e) { ERROR = 'No se pudo guardar (sin conexión). Volvé a tocar cuando haya señal.'; await leer(); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('.cab button');
+  if (b) { marcar(b.closest('.cab'), b.classList.contains('mas') ? 1 : -1); return; }
+  if (e.target.closest('#quien-b')) { pedirQuien().then(pintar); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'faltan') document.getElementById('app').classList.toggle('solo-faltan', e.target.checked);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && PROY) leer(); });
+setInterval(() => { if (!document.hidden && PROY) leer(); }, 60000);
 addEventListener('hashchange', main);
 main();
 </script>

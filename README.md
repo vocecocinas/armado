@@ -21,3 +21,7 @@ Visor 3D de módulos para el taller.
 - Los datos están en `laqueado/<proyecto>.json` (ej. `laqueado/aqaf.json`): cada pieza con su número P del despiece, medidas, cantos que se laquean y el dibujo de cada cara (amarillo = se laquea).
 - P-DC-C (DAIANA COCINA): `#DAIANA-DOS`, `#DAIANA-UNA` y `#DAIANA-FRANJA` (`laqueado/daiana.json`).
 - Opcional en el JSON: `color` (ej. `"color": "REALIST BEIGE"`) se muestra bien grande arriba de cada página. P-DC-C se laquea en Realist Beige.
+- Entrada a la cabina: en cada tarjeta los chicos tocan **ENTRÓ** (o **+1 ENTRÓ** si son varias iguales; **−** corrige) y queda marcado para todos, con fecha, hora y quién marcó (la primera vez el celular pregunta el nombre). Arriba: cuántas entraron de cuántas y "Ver solo las que faltan".
+- `laqueado.html#<PROYECTO>-<MÓDULO>` (ej. `#AQAF-M3`) muestra las piezas laqueadas de ese módulo. El visor del módulo (QR de la etiqueta) tiene un botón amarillo "Laqueado: marcar lo que entra a la cabina" que lleva ahí.
+- `laqueado.html#<PROYECTO>` muestra el avance por tipo (cuántas entraron de cada uno).
+- Lo marcado se guarda en Make: escenario "VOCE - Laqueado (marcar y leer)" (webhook) y data store "VOCE Laqueado - entradas a la cabina" (una fila por tarjeta: proyecto, pieza, cant, total, fecha, quién).

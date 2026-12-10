@@ -99,6 +99,11 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
 .mod.on { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
 .mod:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .err { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+/* acceso a la entrada a la cabina de laqueado (las piezas de este módulo que se laquean) */
+.laq { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 12px 14px; border-radius: 10px;
+  background: #f6d541; color: #1a1d1b; text-decoration: none; font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.15; }
+.laq small { display: block; font-family: var(--font-body); font-weight: 500; font-size: 14px; }
+.laq:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .tag { transition: none; } }
 </style>
 </head>
@@ -108,6 +113,7 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
     <div class="eyebrow" id="proj">MU-FyA · Cocina</div>
     <h1 id="title"><span class="code">M5</span>Alacena torre</h1>
     <p class="meta" id="meta">Cargando el módulo…</p>
+    <a class="laq" id="laq" hidden></a>
   </header>
 
   <div class="layout">
@@ -419,8 +425,27 @@ h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-s
     document.querySelectorAll('.list:not(#mods-sec)').forEach((s) => { s.hidden = on; });
   }
 
+  // si el proyecto tiene plano de laqueado y este módulo tiene piezas laqueadas: botón para marcar la entrada a la cabina
+  async function laqueado(r) {
+    const a = $('#laq');
+    a.hidden = true;
+    if (!r.mod) return;
+    try {
+      const res = await fetch('laqueado/' + r.proy.toLowerCase() + '.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const d = await res.json();
+      const its = Object.values(d.tipos).flatMap((t) => t.items).filter((it) => String(it.modulo).split(' ')[0].toUpperCase() === r.mod);
+      if (!its.length || route().mod !== r.mod) return;
+      const n = its.reduce((s, it) => s + it.cant, 0);
+      a.href = 'laqueado.html#' + r.proy + '-' + r.mod;
+      a.innerHTML = '<span>Laqueado: marcar lo que entra a la cabina<small>' + n + (n === 1 ? ' pieza' : ' piezas') + ' de este módulo se laquean</small></span><span aria-hidden="true">→</span>';
+      a.hidden = false;
+    } catch (e) {}
+  }
+
   async function load() {
     const r = route();
+    laqueado(r);
     parts.forEach((pt) => { scene.remove(pt.grp); if (pt.tag) pt.tag.remove(); });
     parts = []; selected = null;
     await cargarIndice(r.proy);
