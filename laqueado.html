@@ -347,7 +347,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'faltan') document.getElementById('app').classList.toggle('solo-faltan', e.target.checked);
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && PROY) leer(); });
-setInterval(() => { if (!document.hidden && PROY) leer(); }, 60000);
+// sin refresco automático por tiempo: cada lectura gasta operaciones de Make; se relee al volver a la página y después de marcar
 addEventListener('hashchange', main);
 main();
 </script>
