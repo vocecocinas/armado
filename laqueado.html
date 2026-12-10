@@ -310,7 +310,7 @@ function pedirQuien() {
     const d = document.createElement('div');
     d.className = 'quien-dlg';
     d.innerHTML = `<div role="dialog" aria-label="Quién marca"><b>¿Quién marca?</b>
-      <button type="button" data-q="Ezequiel">Ezequiel</button><button type="button" data-q="Marcos">Marcos</button>
+      <button type="button" data-q="Ezequiel">Ezequiel</button><button type="button" data-q="Marcos">Marcos</button><button type="button" data-q="Facundo">Facundo</button>
       <button type="button" data-q="otro">Otro…</button></div>`;
     d.addEventListener('click', e => {
       const b = e.target.closest('button');
