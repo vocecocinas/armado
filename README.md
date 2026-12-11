@@ -13,6 +13,7 @@ Visor 3D de módulos para el taller.
 - Los datos están en `mesadas/<nombre>.json` (ej. `mesadas/onyx-black.json`); los números de pieza son los del plano de marmolería.
 - Opcionales en el JSON: `espesor` (mm, por defecto 12) y `verMueble: true` para que abra mostrando los muebles (ej. `mesadas/nfe-cocina.json`).
 - `colorPiedra` (ej. `"#d8cdbb"`) cambia el color de la piedra para piedras claras. AG-PC Vanitory (Taj Mahal 12 mm, con el vanitory): `mesada.html#agpc-vanitory`.
+- P-HC Isla (Abu Dhabi White 12 mm, isla con patas de 65 y faldón de 55, sin mueble): `mesada.html#hc-isla`.
 
 ## Laqueado (cabina de laqueado)
 
