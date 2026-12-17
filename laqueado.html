@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Plano de laqueado para la cabina: una página por tipo de laqueado (un QR cada una). Amarillo = se laquea, como en el SketchUp. */
+/* Plano de laqueado para la cabina: una página por tipo de laqueado (un QR cada una). Amarillo = se laquea, como en el SketchUp. Celeste = segunda laca (blanco) si el proyecto la tiene. */
 :root {
   --bg: #eceeec;
   --surface: #ffffff;
@@ -19,6 +19,8 @@
   --tag-ink: #1a1d1b;
   --laca: #f6d541;
   --laca-ranura: #d9ab00;
+  --laca-blanca: #b9dcf3;
+  --laca-blanca-borde: #5c9ccc;
   --crudo: #ffffff;
   --canto-on: #1a1d1b;
   --canto-off: #8d948f;
@@ -81,7 +83,11 @@ figcaption { font-size: 13px; font-weight: 600; }
 figure svg { display: block; width: 100%; height: auto; max-height: 340px; }
 svg .lq { fill: var(--laca); stroke: var(--laca); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 svg .no { fill: var(--crudo); stroke: none; }
+/* segunda laca (ej. P-DYJ: blanco en las caras que no se ven): celeste en el dibujo */
+svg .lb { fill: var(--laca-blanca); stroke: var(--laca-blanca-borde); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 svg .rn { fill: var(--laca-ranura); stroke: var(--canto-on); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+svg .vi { fill: #8f989d; fill-opacity: .55; stroke: #5d6560; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+svg .vt { fill: #ffffff; font-family: var(--font-display); font-weight: 700; letter-spacing: .08em; }
 svg .mo { fill: none; stroke: #8a6d00; stroke-width: 2px; vector-effect: non-scaling-stroke; }
 svg .cl { stroke: var(--canto-on); stroke-width: 5px; stroke-linecap: square; vector-effect: non-scaling-stroke; }
 svg .cn { stroke: var(--canto-off); stroke-width: 1.5px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
@@ -148,15 +154,17 @@ function leyenda(tipo, d) {
   // si el JSON trae los indicadores (bisagra/tirador/moldura) se usan; si no (AQ-AF), como antes: solo en "dos caras"
   const flag = k => (k in d) ? d[k] : tipo === 'dos';
   const items = [
-    ['<rect x="2" y="3" width="30" height="14" rx="1" fill="var(--laca)"/>', 'Se laquea'],
+    ['<rect x="2" y="3" width="30" height="14" rx="1" fill="var(--laca)"/>', COLORES ? 'Se laquea en ' + COLORES.lq : 'Se laquea'],
     ['<rect x="2" y="3" width="30" height="14" rx="1" fill="var(--crudo)" stroke="var(--canto-off)"/>', 'No se laquea'],
     ['<line x1="2" y1="10" x2="32" y2="10" stroke="var(--canto-on)" stroke-width="6"/>', 'Canto laqueado'],
     ['<line x1="2" y1="10" x2="32" y2="10" stroke="var(--canto-off)" stroke-width="1.5" stroke-dasharray="5 4"/>', 'Canto sin laquear'],
   ];
+  if (COLORES && COLORES.lb && d.blanco !== false) items.splice(1, 0, ['<rect x="2" y="3" width="30" height="14" rx="1" fill="var(--laca-blanca)" stroke="var(--laca-blanca-borde)"/>', 'Se laquea en ' + COLORES.lb]);
   if (tipo === 'franja') items.push(['<line x1="2" y1="10" x2="32" y2="10" stroke="var(--franja)" stroke-width="3" stroke-dasharray="8 6"/>', 'Borde de la franja']);
   if (d.ranura) items.push(['<rect x="2" y="7" width="30" height="6" fill="var(--laca-ranura)" stroke="var(--canto-on)" stroke-width="1"/>', 'Ranura (se laquea por dentro)']);
+  if (d.vidrio) items.push(['<rect x="2" y="3" width="30" height="14" fill="#8f989d" fill-opacity=".55" stroke="#5d6560"/>', 'Vidrio (no se laquea)']);
   if (flag('moldura')) items.push(['<rect x="5" y="3" width="24" height="14" fill="none" stroke="#8a6d00" stroke-width="2"/>', 'Moldura']);
-  if (flag('tirador')) items.push(['<line x1="9" y1="10" x2="25" y2="10" stroke="var(--herraje)" stroke-width="6" stroke-linecap="round"/><circle cx="9" cy="10" r="3.5" fill="#fff" stroke="var(--herraje)" stroke-width="1.5"/><circle cx="25" cy="10" r="3.5" fill="#fff" stroke="var(--herraje)" stroke-width="1.5"/>', 'Tirador (2 agujeros a 96)']);
+  if (flag('tirador')) items.push(['<line x1="9" y1="10" x2="25" y2="10" stroke="var(--herraje)" stroke-width="6" stroke-linecap="round"/><circle cx="9" cy="10" r="3.5" fill="#fff" stroke="var(--herraje)" stroke-width="1.5"/><circle cx="25" cy="10" r="3.5" fill="#fff" stroke="var(--herraje)" stroke-width="1.5"/>', 'Tirador (2 agujeros)']);
   if (flag('bisagra')) items.push(['<circle cx="17" cy="10" r="7.5" fill="color-mix(in srgb, var(--herraje) 22%, #fff)" stroke="var(--herraje)" stroke-width="2"/>', 'Bisagra (cazoleta Ø35)']);
   return '<div class="ley" aria-label="Referencias">' + items.map(([s, t]) => `<span><svg viewBox="0 0 34 20" aria-hidden="true">${s}</svg>${t}</span>`).join('') + '</div>';
 }
@@ -200,7 +208,9 @@ async function main() {
     app.innerHTML = `<div class="err">No encontré el plano de laqueado de ${esc(proj)}.</div>`; return;
   }
   document.title = `Laqueado ${data.proyecto}`;
-  const colorLaca = data.color ? `<p class="color-laca">Color del laqueado: <b>${esc(data.color)}</b></p>` : '';
+  COLORES = data.colores || null;
+  const colorLaca = COLORES ? `<p class="color-laca">Colores del laqueado: <b>${esc(COLORES.lq)}</b> (amarillo en el dibujo)${COLORES.lb ? ` · <b>${esc(COLORES.lb)}</b> (celeste en el dibujo)` : ''}</p>` :
+    (data.color ? `<p class="color-laca">Color del laqueado: <b>${esc(data.color)}</b></p>` : '');
   const orden = ORDEN.filter(([k]) => data.tipos[TIPOS[k]] && data.tipos[TIPOS[k]].piezas);
   const nav = '<nav class="tipos" aria-label="Tipos de laqueado">' + orden.map(([k, t]) =>
     `<a href="#${proj}-${k}"${k === tipoK ? ' aria-current="page"' : ''}>${t} (${data.tipos[TIPOS[k]].piezas})</a>`).join('') + '</nav>';
@@ -246,7 +256,7 @@ async function main() {
 
 // ---------------------------------------------------------------- entrada a la cabina (compartido por Make)
 const HOOK = 'https://hook.us2.make.com/114u78kcyqnnt3wakrw4zfvlx1s6ahh2';
-let PROY = '', VISTA = [], ESTADO = {}, LEIDO = false, ERROR = '';
+let PROY = '', VISTA = [], ESTADO = {}, LEIDO = false, ERROR = '', COLORES = null;
 const guardado = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 

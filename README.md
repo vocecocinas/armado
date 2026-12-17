@@ -26,3 +26,4 @@ Visor 3D de módulos para el taller.
 - `laqueado.html#<PROYECTO>-<MÓDULO>` (ej. `#AQAF-M3`) muestra las piezas laqueadas de ese módulo. El visor del módulo (QR de la etiqueta) tiene un botón amarillo "Laqueado: marcar lo que entra a la cabina" que lleva ahí.
 - `laqueado.html#<PROYECTO>` muestra el avance por tipo (cuántas entraron de cada uno).
 - Lo marcado se guarda en Make: escenario "VOCE - Laqueado (marcar y leer)" (webhook) y data store "VOCE Laqueado - entradas a la cabina" (una fila por tarjeta: proyecto, pieza, cant, total, fecha, quién).
+- P-DYJ (cocina Dino y Joana): `#DYJ-DOS`, `#DYJ-UNA` y `#DYJ-FRANJA` (`laqueado/dyj.json`). Dos lacas: gris fósil (amarillo en el dibujo) y blanco donde no se ve (celeste); van en `"colores": {"lq": ..., "lb": ...}` del JSON. Puertas y frentes con la moldura de 3 ya pegada (una tarjeta con los P de las dos piezas); puertas de vidrio con el hueco en gris.
